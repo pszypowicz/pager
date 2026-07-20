@@ -20,6 +20,7 @@ enum CLI {
                        [--session-id SID] [--window-id WID]
           pager remove --key <id>
           pager daemon
+          pager logs
 
         post    Deliver (or replace) the notification identified by --key.
                 Clicking it focuses the tmux session/window named by
@@ -27,6 +28,7 @@ enum CLI {
         remove  Withdraw the notification with the matching --key.
         daemon  Run the background agent (normally launched at login); rarely
                 invoked by hand.
+        logs    Stream the daemon's log output live (Ctrl-C to stop).
 
         Flags:
           --key         Notification identity and dedup/removal key. Required.
@@ -56,6 +58,27 @@ enum CLI {
     /// .app, so the Info.plist version would be unreadable.
     static func printVersion() {
         print("pager \(BuildMetadata.version) (\(BuildMetadata.gitHash) \(BuildMetadata.buildDate))")
+    }
+
+    /// Stream the daemon's unified-log output live (debug and up). Ctrl-C to
+    /// stop. Most flow is logged at .info/.debug, which the unified log does not
+    /// persist, so live streaming is the way to watch a page/click/remove cycle.
+    static func showLogs() {
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/log")
+        proc.arguments = [
+            "stream", "--level", "debug",
+            "--predicate", "subsystem == \"\(PagerIPC.bundleID)\"",
+        ]
+        do {
+            try proc.run()
+        } catch {
+            FileHandle.standardError.write(
+                Data("pager: failed to launch log: \(error.localizedDescription)\n".utf8))
+            exit(1)
+        }
+        proc.waitUntilExit()
+        exit(proc.terminationStatus)
     }
 
     static func run(command: CLICommand, args: [String]) {

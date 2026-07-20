@@ -31,7 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     ]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        log.info("Pager daemon starting")
+        log.notice(
+            "Pager daemon starting version=\(BuildMetadata.version, privacy: .public) commit=\(BuildMetadata.gitHash, privacy: .public)")
 
         let center = UNUserNotificationCenter.current()
         center.delegate = self
@@ -92,18 +93,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             content.attachments = [attachment]
         }
 
+        let hasImage = (info[PagerIPC.Key.image] as? String).map { !$0.isEmpty } ?? false
+        log.info(
+            "post key=\(key, privacy: .public) session=\(sessionID, privacy: .public) window=\(windowID, privacy: .public) sound=\(content.sound != nil) image=\(hasImage)")
+
         // identifier == key: a second post with the same key replaces the first
         // in place rather than stacking a duplicate.
         let request = UNNotificationRequest(identifier: key, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { error in
             if let error {
-                log.error("post add failed: \(error.localizedDescription, privacy: .public)")
+                log.error(
+                    "post add failed key=\(key, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            } else {
+                log.debug("post delivered key=\(key, privacy: .public)")
             }
         }
     }
 
     @objc private func handleRemove(_ note: Notification) {
         guard let key = note.userInfo?[PagerIPC.Key.id] as? String, !key.isEmpty else { return }
+        log.debug("remove key=\(key, privacy: .public)")
         let center = UNUserNotificationCenter.current()
         center.removeDeliveredNotifications(withIdentifiers: [key])
         center.removePendingNotificationRequests(withIdentifiers: [key])
@@ -127,6 +136,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let info = response.notification.request.content.userInfo
         let sessionID = info[PagerIPC.Key.sessionID] as? String ?? ""
         let windowID = info[PagerIPC.Key.windowID] as? String ?? ""
+        log.info(
+            "click key=\(response.notification.request.identifier, privacy: .public) session=\(sessionID, privacy: .public) window=\(windowID, privacy: .public)")
 
         // Acting on the page also clears it.
         center.removeDeliveredNotifications(
@@ -145,11 +156,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             if let tmux = tmuxPath(), !windowID.isEmpty {
                 if let client = mostRecentClient(tmux: tmux) {
                     let target = sessionID.isEmpty ? windowID : sessionID
+                    log.info(
+                        "focus: switch-client -c \(client, privacy: .public) -t \(target, privacy: .public)")
                     run(tmux, ["switch-client", "-c", client, "-t", target])
+                } else {
+                    log.info("focus: no attached client to switch")
                 }
                 // window ids are server-unique, so this selects the right
                 // window in its own session regardless of the client.
                 run(tmux, ["select-window", "-t", windowID])
+            } else {
+                log.info("focus: tmux unavailable or no window id; activating Ghostty only")
             }
             // Bring Ghostty forward last, so it surfaces already showing the
             // target window.
@@ -186,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
+        log.debug("run \(path, privacy: .public) \(args.joined(separator: " "), privacy: .public)")
         do {
             try process.run()
         } catch {
