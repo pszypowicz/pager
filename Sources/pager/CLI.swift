@@ -50,14 +50,12 @@ enum CLI {
         handle.write(Data((text + "\n").utf8))
     }
 
-    /// "<version> (<short-commit><dirty> <build-date>)". The version comes from
-    /// the bundle (stamped from the git tag at build time); the commit and date
-    /// come from the BuildMetadata plugin. A non-bundled `swift build` binary
-    /// has no Info.plist, so the version falls back to "dev".
+    /// "<version> (<short-commit><dirty> <build-date>)". All three come from the
+    /// BuildMetadata plugin (git tag + commit at build time), not Bundle.main:
+    /// launched via the Homebrew symlink the executable resolves outside its
+    /// .app, so the Info.plist version would be unreadable.
     static func printVersion() {
-        let version =
-            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-        print("pager \(version) (\(BuildMetadata.gitHash) \(BuildMetadata.buildDate))")
+        print("pager \(BuildMetadata.version) (\(BuildMetadata.gitHash) \(BuildMetadata.buildDate))")
     }
 
     static func run(command: CLICommand, args: [String]) {
