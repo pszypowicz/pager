@@ -27,8 +27,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Derive version from git tag (v0.5.0 -> 0.5.0), fall back to 0.0.0-dev
-VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "0.0.0-dev")
+# Version comes from the VERSION file - the single source of truth, also
+# read by the BuildMetadata plugin so the app reports the same string.
+VERSION=$(head -1 VERSION 2>/dev/null | tr -d '[:space:]')
+[ -n "$VERSION" ] || { echo "error: VERSION file missing or empty" >&2; exit 1; }
 
 swift build -c release
 
@@ -39,7 +41,7 @@ mkdir -p "$APP/MacOS" "$APP/Resources"
 cp .build/release/pager "$APP/MacOS/pager"
 cp Sources/pager/Info.plist "$APP/Info.plist"
 
-# Stamp version from git tag into Info.plist
+# Stamp version from the VERSION file into Info.plist
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Info.plist"
 
 # Icon is optional during early development.

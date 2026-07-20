@@ -16,7 +16,7 @@ struct BuildMetadataPlugin: BuildToolPlugin {
                     HASH=$(git -C '\(srcDir)' rev-parse --short HEAD 2>/dev/null || echo "unknown")
                     DIRTY=$(git -C '\(srcDir)' diff --quiet HEAD 2>/dev/null || echo "+")
                     DATE=$(date "+%Y-%m-%d %H:%M")
-                    VERSION=$(git -C '\(srcDir)' describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+                    VERSION=$(head -1 '\(srcDir)/VERSION' 2>/dev/null | tr -d '[:space:]')
                     [ -n "$VERSION" ] || VERSION="dev"
                     cat > '\(output.path())' <<SWIFT
                     enum BuildMetadata {
