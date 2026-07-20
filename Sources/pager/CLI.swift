@@ -51,7 +51,7 @@ enum CLI {
     }
 
     /// "<version> (<short-commit><dirty> <build-date>)". All three come from the
-    /// BuildMetadata plugin (git tag + commit at build time), not Bundle.main:
+    /// BuildMetadata plugin (VERSION file + commit at build time), not Bundle.main:
     /// launched via the Homebrew symlink the executable resolves outside its
     /// .app, so the Info.plist version would be unreadable.
     static func printVersion() {
