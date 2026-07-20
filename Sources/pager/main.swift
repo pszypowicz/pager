@@ -14,8 +14,6 @@ case "-h", "--help", "help":
     CLI.printUsage()
 case "-v", "--version", "version":
     CLI.printVersion()
-case "logs":
-    CLI.showLogs()
 case "daemon", nil:
     Daemon.run()
 case let first? where first.hasPrefix("-"):

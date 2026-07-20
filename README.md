@@ -72,6 +72,16 @@ set-hook -g after-select-window 'run-shell -b "pager remove --key #{window_id}"'
 A launchd-started agent does not inherit your interactive `PATH`, so use an
 absolute path to `pager` in the hook if `pager` is not resolvable there.
 
+## Logs
+
+The agent logs the page/click/remove lifecycle to the unified log under the
+`cz.szypowi.pager` subsystem. Most of the flow is logged below the persisted
+level, so watch it live with `--level debug`:
+
+```sh
+log stream --level debug --predicate 'subsystem == "cz.szypowi.pager"'
+```
+
 ## Build from source
 
 ```sh
